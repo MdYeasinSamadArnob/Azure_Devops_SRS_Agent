@@ -1,28 +1,31 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import { AuthGate } from "@/components/organisms/AuthGate";
 import { AppHeader } from "@/components/organisms/AppHeader";
 import "./globals.css";
 
-// No explicit `weight` on any of these: all three are variable fonts, and
-// listing weights makes Google return many @font-face rules that share the
-// same few files (e.g. Space Grotesk 500/600/700 -> 9 rules, 3 files), which
-// Next 16.3.0's Turbopack rejects ("next/font/google queries have exactly
-// one entry"). Requested as variable fonts, every rule has its own file, and
-// every weight is still available.
-const spaceGrotesk = Space_Grotesk({
+// Self-hosted variable fonts (see src/fonts/README.md) - no build-time fetch
+// from Google, so a network or next/font/google issue can't break the build.
+// `weight` is each file's full variable axis range.
+const spaceGrotesk = localFont({
+  src: "../fonts/space-grotesk-latin-wght-normal.woff2",
   variable: "--font-space-grotesk",
-  subsets: ["latin"],
+  weight: "300 700",
+  display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const jakarta = localFont({
+  src: "../fonts/plus-jakarta-sans-latin-wght-normal.woff2",
   variable: "--font-jakarta",
-  subsets: ["latin"],
+  weight: "200 800",
+  display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "../fonts/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
+  weight: "100 800",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
