@@ -12,6 +12,7 @@ class WorkerSettings:
     minio_access_key: str
     minio_secret_key: str
     minio_secure: bool
+    minio_bucket: str | None
     pat_encryption_key: str
     local_asset_fallback_dir: str | None
 
@@ -30,6 +31,7 @@ def get_worker_settings() -> WorkerSettings:
         minio_access_key=os.environ["MINIO_ACCESS_KEY"],
         minio_secret_key=os.environ["MINIO_SECRET_KEY"],
         minio_secure=os.environ.get("MINIO_SECURE", "false").lower() == "true",
+        minio_bucket=os.environ.get("MINIO_BUCKET") or None,
         pat_encryption_key=os.environ["PAT_ENCRYPTION_KEY"],
         local_asset_fallback_dir=os.environ.get("LOCAL_ASSET_FALLBACK_DIR") or None,
     )

@@ -16,6 +16,7 @@ def get_minio_client() -> MinioClient:
             secret_key=settings.minio_secret_key,
             secure=settings.minio_secure,
             public_endpoint=settings.minio_public_endpoint,
+            bucket=settings.minio_bucket,
         )
     )
 

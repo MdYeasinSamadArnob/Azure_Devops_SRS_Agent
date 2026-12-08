@@ -70,12 +70,18 @@ class MinioSettings:
     # the Docker network, so URL generation needs its own client bound to
     # this instead. Defaults to `endpoint` when not set (single-host setups).
     public_endpoint: str | None = None
+    # When set, every logical bucket (srs-source-assets, srs-generated-documents,
+    # ...) is stored as a top-level folder inside this ONE physical bucket -
+    # for an external MinIO where the app is granted a single bucket. Callers
+    # and the assets table keep using the logical bucket names unchanged.
+    bucket: str | None = None
 
 
 class MinioClient:
     """Thin wrapper around boto3's S3 client, scoped to the app's known buckets."""
 
     def __init__(self, settings: MinioSettings) -> None:
+        self._single_bucket = settings.bucket
         self._scheme = "https" if settings.secure else "http"
         self._access_key = settings.access_key
         self._secret_key = settings.secret_key
@@ -108,12 +114,21 @@ class MinioClient:
             config=BotoConfig(signature_version="s3v4"),
         )
 
+    def _locate(self, bucket: str, object_key: str) -> tuple[str, str]:
+        """(physical bucket, physical key) for a logical bucket + key."""
+        if self._single_bucket:
+            return self._single_bucket, f"{bucket}/{object_key}"
+        return bucket, object_key
+
     def ensure_buckets(self) -> None:
         """Idempotently create every bucket the app depends on.
 
-        Safety net alongside the declarative `minio-init` compose service —
-        useful if the API is ever run outside compose (e.g. `uvicorn` directly).
+        In single-bucket mode the bucket is provisioned outside the app (its
+        key usually can't create buckets), so this only checks it exists.
         """
+        if self._single_bucket:
+            self._client.head_bucket(Bucket=self._single_bucket)
+            return
         existing = {b["Name"] for b in self._client.list_buckets().get("Buckets", [])}
         for bucket in ALL_BUCKETS:
             if bucket in existing:
@@ -126,9 +141,11 @@ class MinioClient:
                     raise
 
     def upload_bytes(self, bucket: str, object_key: str, data: bytes, content_type: str) -> None:
+        bucket, object_key = self._locate(bucket, object_key)
         self._client.put_object(Bucket=bucket, Key=object_key, Body=data, ContentType=content_type)
 
     def download_bytes(self, bucket: str, object_key: str) -> bytes:
+        bucket, object_key = self._locate(bucket, object_key)
         return self._client.get_object(Bucket=bucket, Key=object_key)["Body"].read()
 
     def copy_object(self, *, src_bucket: str, src_key: str, dst_bucket: str, dst_key: str) -> None:
@@ -138,9 +155,12 @@ class MinioClient:
         (bucket, object_key) constraint) without re-fetching anything from
         Azure DevOps or round-tripping the bytes through the API process.
         """
+        src_bucket, src_key = self._locate(src_bucket, src_key)
+        dst_bucket, dst_key = self._locate(dst_bucket, dst_key)
         self._client.copy_object(Bucket=dst_bucket, Key=dst_key, CopySource={"Bucket": src_bucket, "Key": src_key})
 
     def object_exists(self, bucket: str, object_key: str) -> bool:
+        bucket, object_key = self._locate(bucket, object_key)
         try:
             self._client.head_object(Bucket=bucket, Key=object_key)
             return True
@@ -168,6 +188,7 @@ class MinioClient:
         if not (60 <= expires_seconds <= 900):
             raise ValueError("presigned URL TTL must be between 60s and 15 minutes")
         signing_client = self._build_signing_client(endpoint_override) if endpoint_override else self._signing_client
+        bucket, object_key = self._locate(bucket, object_key)
         return signing_client.generate_presigned_url(
             "get_object",
             Params={

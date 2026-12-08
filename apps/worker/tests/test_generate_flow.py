@@ -90,6 +90,7 @@ def test_generate_chain_produces_docx_and_pdf(db_session, default_tenant, fixtur
                 access_key=settings.minio_access_key,
                 secret_key=settings.minio_secret_key,
                 secure=settings.minio_secure,
+                bucket=settings.minio_bucket,
             )
         )
         # No document_metadata was supplied for this job, so the filename
@@ -164,6 +165,7 @@ def test_generate_chain_uses_ai_introduction_when_llm_available(db_session, defa
                 access_key=settings.minio_access_key,
                 secret_key=settings.minio_secret_key,
                 secure=settings.minio_secure,
+                bucket=settings.minio_bucket,
             )
         )
         docx_bytes = minio.download_bytes(context["docx_bucket"], context["docx_object_key"])
@@ -295,6 +297,7 @@ def test_render_docx_survives_malformed_html_and_deeply_nested_hierarchy(db_sess
                 access_key=settings.minio_access_key,
                 secret_key=settings.minio_secret_key,
                 secure=settings.minio_secure,
+                bucket=settings.minio_bucket,
             )
         )
         docx_bytes = minio.download_bytes(result["docx_bucket"], result["docx_object_key"])

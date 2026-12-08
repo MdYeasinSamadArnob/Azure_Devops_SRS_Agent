@@ -30,6 +30,7 @@ def ping() -> dict[str, str]:
                 access_key=settings.minio_access_key,
                 secret_key=settings.minio_secret_key,
                 secure=settings.minio_secure,
+                bucket=settings.minio_bucket,
             )
         )
         client.ensure_buckets()

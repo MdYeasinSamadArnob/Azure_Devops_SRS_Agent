@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     # against this, not `minio_endpoint` (which is the internal Docker
     # address and unusable from outside the compose network).
     minio_public_endpoint: str | None = None
+    # Single physical bucket on an external MinIO; see srs_core MinioSettings.bucket.
+    minio_bucket: str | None = None
 
     app_secret_key: str
     pat_encryption_key: str
